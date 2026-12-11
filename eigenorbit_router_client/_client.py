@@ -78,6 +78,18 @@ class RouterHttpClient:
         self._clients: dict[str, httpx.Client] = {}
         self._lock = threading.Lock()
 
+    def __reduce__(self):
+        """Rebuild from the config alone when copied or pickled.
+
+        The open httpx clients and the lock cannot be copied or pickled, and they
+        belong to this instance: the copy gets its own lock and opens its own
+        clients on its first request. `copy.deepcopy` (and therefore copying a
+        model that holds a compiled router circuit) keeps the API key, because
+        `RouterConfig` keeps its secret fields on copy; pickle drops it, as it
+        does for the config on its own.
+        """
+        return (type(self), (self._config,))
+
     def _client_for(self, base_url: str) -> httpx.Client:
         with self._lock:
             client = self._clients.get(base_url)
