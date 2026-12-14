@@ -2,6 +2,15 @@
 
 <!-- version list -->
 
+## v0.4.1 (2026-12-14)
+
+### Bug Fixes
+
+- Let compiled router circuits be deep-copied and pickled
+  ([#10](https://github.com/eigenorbit/eigenorbit-router-client/pull/10),
+  [`e3dc218`](https://github.com/eigenorbit/eigenorbit-router-client/commit/e3dc2184a675e62785e706964b8a3fe0e46aa8bb))
+
+
 ## v0.4.0 (2026-11-26)
 
 ### Features
