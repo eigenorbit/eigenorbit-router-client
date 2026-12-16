@@ -2,6 +2,10 @@
 
 **Run eigenkit circuits on real quantum hardware.**
 
+> **Quantum Advent:** one free quantum computing lecture a day from EigenOrbit
+> Academy, until 31 December 2026.
+> [Open the calendar](https://eigenorbit.com/advent/?utm_source=github&utm_medium=readme&utm_campaign=2026-12-academy-advent)
+
 eigenorbit-router-client lets [eigenkit](https://pypi.org/project/eigenkit/)
 users run circuits on real quantum hardware through EigenOrbit Router, with one
 EigenOrbit API key instead of separate vendor credentials.
