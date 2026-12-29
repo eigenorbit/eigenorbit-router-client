@@ -8,8 +8,10 @@ import decimal
 import json
 import pickle
 import warnings
+from pathlib import Path
 
 import httpx
+import jsonschema
 import numpy as np
 import pytest
 from eigenkit import Circuit, CostWarning
@@ -60,6 +62,12 @@ def config(**overrides) -> RouterConfig:
     return RouterConfig(**(settings | overrides))
 
 
+def assert_contract(model: str, value: dict) -> None:
+    """`value` is valid against the router's own schema, vendored in tests/contract."""
+    path = Path(__file__).parent / "contract/v1/schemas" / f"{model}.schema.json"
+    jsonschema.validate(value, json.loads(path.read_text()))
+
+
 def build(**overrides):
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
@@ -79,11 +87,14 @@ def test_the_circuit_runs_on_the_device_the_router_picked(fake_router):
     circuit(NOTHING, NOTHING)
 
     [asked] = bodies(fake_router, "/v1/jobs/recommend")
+    assert_contract("RecommendRequest", asked)
+    assert_contract("RecommendOut", COMPARED)
     assert "device" not in asked and "ibm_options" not in asked
     assert asked["max_usd_micro"] == 5_000_000
     assert asked["shots"] == 100
     [priced] = bodies(fake_router, "/v1/jobs/estimate")
     ran = bodies(fake_router, "/v1/jobs")
+    assert_contract("JobRequest", ran[0])
     assert priced["device"] == FORTE
     assert [job["device"] for job in ran] == [FORTE, FORTE]
     assert circuit.dry_run_info()["backend_name"] == FORTE

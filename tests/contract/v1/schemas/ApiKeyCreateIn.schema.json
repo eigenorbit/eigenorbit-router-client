@@ -1,6 +1,6 @@
 {
   "additionalProperties": false,
-  "description": "POST /v1/keys body. `budget_usd_micro` is optional (null or absent = no limit).",
+  "description": "POST /v1/keys body. `budget_usd_micro` is optional (null or absent = no limit).\n\n`payer_team_id` (since 2026-12-18) makes the key paid by a team the user is on;\nnull or absent, the user's own balance pays. It cannot be changed later.",
   "properties": {
     "budget_usd_micro": {
       "anyOf": [
@@ -21,6 +21,19 @@
       "minLength": 1,
       "title": "Name",
       "type": "string"
+    },
+    "payer_team_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Payer Team Id"
     }
   },
   "required": [

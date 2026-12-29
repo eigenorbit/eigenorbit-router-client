@@ -1,0 +1,48 @@
+{
+  "method": "run",
+  "shots": 1000,
+  "circuit_spec": {
+    "n_qubits": 2,
+    "n_weights": 0,
+    "n_inputs": 0,
+    "gates": [
+      {
+        "n": "H",
+        "q": [
+          0
+        ],
+        "p": []
+      },
+      {
+        "n": "CNOT",
+        "q": [
+          0,
+          1
+        ],
+        "p": []
+      }
+    ]
+  },
+  "observables": [
+    {
+      "terms": [
+        {
+          "coeff": 1.0,
+          "paulis": [
+            [
+              "Z",
+              0
+            ],
+            [
+              "Z",
+              1
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "weights": [],
+  "inputs": [],
+  "max_usd_micro": 10000000
+}

@@ -29,6 +29,7 @@
         "vendor_failed",
         "vendor_unavailable",
         "key_budget_exceeded",
+        "price_limit_exceeded",
         "key_revoked",
         "key_name_taken",
         "terms_not_accepted",
@@ -49,6 +50,9 @@
         "request_too_large",
         "rate_limited",
         "device_access_restricted",
+        "team_limit_exceeded",
+        "team_member_paused",
+        "team_access_ended",
         "ibm_credentials_rejected",
         "ibm_quota_exhausted",
         "ibm_target_mismatch",
@@ -119,7 +123,7 @@
           "type": "null"
         }
       ],
-      "description": "Null when a submit would be accepted now. Otherwise the error code the submit would be refused with, the first that applies of `device_unavailable`, `method_not_supported`, `shots_invalid`, `terms_not_accepted`, `ibm_connection_invalid`, `ibm_account_not_connected`, `device_access_restricted`, `concurrency_limit_exceeded`, `key_budget_exceeded`, `negative_balance` and `insufficient_balance`."
+      "description": "Null when a submit would be accepted now. Otherwise the error code the submit would be refused with, the first that applies of `device_unavailable`, `method_not_supported`, `shots_invalid`, `price_limit_exceeded`, `terms_not_accepted`, `ibm_connection_invalid`, `ibm_account_not_connected`, `device_access_restricted`, `concurrency_limit_exceeded`, `key_budget_exceeded`, `negative_balance` and `insufficient_balance`."
     }
   },
   "required": [
