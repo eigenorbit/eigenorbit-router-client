@@ -8,6 +8,7 @@ from .config import DEFAULT_BASE_URL, RouterConfig
 from .errors import CLIENT_ERROR_CODES, RouterError, TermsWarning
 from .handle import RouterJobHandle
 from .photonic import RouterPhotonicBackend, RouterPhotonicCompiled
+from .recommendation import Recommendation
 
 
 try:
@@ -19,6 +20,7 @@ __all__ = [
     "CLIENT_ERROR_CODES",
     "DEFAULT_BASE_URL",
     "PROTOCOL_VERSION",
+    "Recommendation",
     "RouterBackend",
     "RouterCompiled",
     "RouterConfig",

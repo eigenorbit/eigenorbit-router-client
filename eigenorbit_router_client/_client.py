@@ -200,6 +200,10 @@ class RouterHttpClient:
         """POST /v1/jobs/estimate; returns the EstimateOut dict."""
         return _json(self._request("POST", "/v1/jobs/estimate", json=body))
 
+    def recommend(self, body: dict[str, Any]) -> dict[str, Any]:
+        """POST /v1/jobs/recommend; returns the RecommendOut dict."""
+        return _json(self._request("POST", "/v1/jobs/recommend", json=body))
+
     def submit(self, body: dict[str, Any], *, idempotency_key: str) -> dict[str, Any]:
         """POST /v1/jobs with an Idempotency-Key; returns the JobOut dict."""
         response = self._request(

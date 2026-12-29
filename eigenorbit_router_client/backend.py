@@ -8,6 +8,7 @@ import threading
 import uuid
 import warnings
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from decimal import Decimal
 from typing import Any, Sequence
 
@@ -26,9 +27,10 @@ from eigenkit.core.wire import circuit_spec_to_json, observables_to_json
 from . import _client
 from ._client import POLL_DELAYS, TERMINAL_STATUSES, RouterHttpClient
 from ._decode import decode_result
-from .config import RouterConfig, ibm_options
+from .config import AUTO, RouterConfig, ibm_options
 from .errors import RouterError, refusal_hint
 from .handle import RouterJobHandle
+from .recommendation import Recommendation
 
 
 _BRAKET_UNSUPPORTED_GATES = frozenset(
@@ -224,8 +226,13 @@ class RouterBackend:
     @property
     def capabilities(self) -> Capabilities:
         """The vendor's gate set: Braket's on Braket devices, the kit IBM adapter's on
-        IBM devices, every gate otherwise."""
+        IBM devices, every gate otherwise. With `device="auto"`, what any of them runs:
+        the router leaves out the devices that cannot run the circuit."""
         gates = ALL_GATES
+        if self.config.device == AUTO:
+            gates = (ALL_GATES - _BRAKET_UNSUPPORTED_GATES) | (
+                QiskitRuntimeBackend().capabilities.supported_gates
+            )
         if self.config.vendor == "braket":
             gates = ALL_GATES - _BRAKET_UNSUPPORTED_GATES
         elif self.config.vendor == "ibm":
@@ -251,7 +258,9 @@ class RouterCompiled(CompiledCircuit):
     """A circuit compiled for the router; every call is one paid router job.
 
     Raises:
-        RouterError: The compile-time estimate was refused (for example 401, 426 or 422).
+        RouterError: The compile-time estimate was refused (for example 401, 426 or 422);
+            `no_device` when `device="auto"` finds none; `over_max_usd` when a job on
+            the device costs more than `max_usd`.
     """
 
     submit_methods: frozenset[str] = frozenset(
@@ -277,10 +286,15 @@ class RouterCompiled(CompiledCircuit):
         self._http = RouterHttpClient(config)
         self._estimate: dict[str, Any] | None = None
         self._estimate_error: RouterError | None = None
+        self._recommendation: Recommendation | None = None
         try:
+            if config.device == AUTO:
+                self._pick_device()
             self._estimate = self._fetch_estimate("run")
+            self._check_max_usd()
         except RouterError as error:
-            if not _estimate_unavailable(error):
+            # Without an estimate a price limit cannot be kept, so it is an error then.
+            if config.max_usd is not None or not _estimate_unavailable(error):
                 self._http.close()
                 raise
             self._estimate_error = error
@@ -290,6 +304,42 @@ class RouterCompiled(CompiledCircuit):
     def estimate(self) -> dict[str, Any] | None:
         """The EstimateOut for one `run` job from compile, or None if unavailable."""
         return None if self._estimate is None else dict(self._estimate)
+
+    @property
+    def recommendation(self) -> Recommendation | None:
+        """With `device="auto"`, the devices the router compared; None otherwise."""
+        return self._recommendation
+
+    def _pick_device(self) -> None:
+        """Ask the router for the device and use it from here on."""
+        body = self.build_request(
+            "run", np.zeros(self.n_weights), np.zeros(self.n_inputs)
+        )
+        del body["device"]
+        body["max_usd_micro"] = self._config.max_usd_micro
+        try:
+            answer = self._http.recommend(body)
+        except RouterError as error:
+            if error.http_status in (404, 405):
+                raise RouterError(
+                    error.code,
+                    "this router does not support device='auto': name a device",
+                    http_status=error.http_status,
+                ) from None
+            raise
+        self._recommendation = Recommendation.from_answer(answer)
+        self._config = replace(self._config, device=self._recommendation.device)
+
+    def _check_max_usd(self) -> None:
+        limit = self._config.max_usd_micro
+        price = self._estimate["estimate_usd_micro"]
+        if limit is not None and price > limit:
+            raise RouterError(
+                "over_max_usd",
+                f"a job on {self._config.device} costs {_usd_short(price)}, more than "
+                f"max_usd={self._config.max_usd}",
+                {"estimate_usd_micro": price, "max_usd_micro": limit},
+            )
 
     def _fetch_estimate(self, method: str) -> dict[str, Any]:
         body = self.build_request(method, np.zeros(self.n_weights), np.zeros(self.n_inputs))
@@ -301,6 +351,8 @@ class RouterCompiled(CompiledCircuit):
             parts = self._ibm_cost_parts()
         else:
             parts = self._balance_cost_parts()
+        if self._recommendation is not None:
+            parts.insert(0, self._recommendation.summary())
         parts.append("Use compiled.dry_run_info() to inspect before submitting.")
         warnings.warn(" ".join(parts), CostWarning, stacklevel=_caller_stacklevel())
 

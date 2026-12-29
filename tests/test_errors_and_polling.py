@@ -233,7 +233,13 @@ def test_from_job_maps_a_cancelled_job_without_an_error():
 def test_client_error_codes_cover_the_client_side_failures():
     from eigenorbit_router_client.errors import CLIENT_ERROR_CODES
 
-    assert CLIENT_ERROR_CODES == {"invalid_response", "poll_timeout", "router_unreachable"}
+    assert CLIENT_ERROR_CODES == {
+        "invalid_response",
+        "no_device",
+        "over_max_usd",
+        "poll_timeout",
+        "router_unreachable",
+    }
 
 
 # ---- lost submits: the error names the idempotency key that replays the job ----

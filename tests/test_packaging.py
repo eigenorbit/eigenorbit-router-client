@@ -72,7 +72,13 @@ def test_client_error_codes_is_a_package_export():
     from eigenorbit_router_client import CLIENT_ERROR_CODES
 
     assert "CLIENT_ERROR_CODES" in package.__all__
-    assert CLIENT_ERROR_CODES == {"invalid_response", "poll_timeout", "router_unreachable"}
+    assert CLIENT_ERROR_CODES == {
+        "invalid_response",
+        "no_device",
+        "over_max_usd",
+        "poll_timeout",
+        "router_unreachable",
+    }
 
 
 def test_the_license_is_the_apache_expression_with_its_file():

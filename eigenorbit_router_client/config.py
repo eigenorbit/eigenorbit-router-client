@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import math
 import os
 import re
 from collections.abc import Mapping
 from dataclasses import KW_ONLY, dataclass, field
+from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
@@ -21,6 +23,9 @@ if TYPE_CHECKING:
 DEFAULT_BASE_URL = "https://router.eigenorbit.com"
 API_KEY_ENV = "EIGENORBIT_ROUTER_API_KEY"
 BASE_URL_ENV = "EIGENORBIT_ROUTER_URL"
+
+# `device` that lets the router pick the QPU for each circuit.
+AUTO = "auto"
 
 # Every other device is treated as a QPU (no gradients).
 _SIMULATORS = frozenset({"braket/sv1", "braket/dm1"})
@@ -39,8 +44,14 @@ class RouterConfig(SecretFieldsMixin):
     and `shots` must be 1 or more.
 
     Attributes:
-        device: Router device ID `<vendor>/<device>`, e.g. `"braket/sv1"`.
+        device: Router device ID `<vendor>/<device>`, e.g. `"braket/sv1"`, or
+            `"auto"`: the router then compares every quantum computer for the
+            circuit when it is built, and picks the one most likely to succeed
+            within `max_usd`. `RouterCompiled.recommendation` shows the comparison.
         shots: 0 asks a simulator for exact results; a positive int samples.
+        max_usd: The most one job may cost, in US dollars; None sets no limit.
+            Required for `device="auto"`. Checked when the circuit is built, for
+            one job: each row of a 2-D batch is a job of its own.
         api_key: EigenOrbit API key; None reads `EIGENORBIT_ROUTER_API_KEY`.
             Never saved, pickled or shown in `repr`.
         base_url: Router URL; None reads `EIGENORBIT_ROUTER_URL`, then the default.
@@ -61,6 +72,7 @@ class RouterConfig(SecretFieldsMixin):
     device: str
     _: KW_ONLY
     shots: int = 0
+    max_usd: float | None = None
     api_key: str | None = field(default=None, repr=False, metadata={"secret": True})
     base_url: str | None = None
     poll_timeout_seconds: int = 3600
@@ -69,9 +81,27 @@ class RouterConfig(SecretFieldsMixin):
     primitive_options: dict = field(default_factory=dict)
 
     def __post_init__(self) -> None:
-        _check_device(self.device)
+        if self.device != AUTO:
+            _check_device(self.device)
         if not _is_int(self.shots) or self.shots < 0:
             raise ValueError(f"shots must be an int >= 0, got {self.shots!r}")
+        if self.max_usd is not None and not (
+            _is_number(self.max_usd) and math.isfinite(self.max_usd) and self.max_usd >= 0
+        ):
+            raise ValueError(
+                f"max_usd must be a number of dollars >= 0 or None, got {self.max_usd!r}"
+            )
+        if self.device == AUTO:
+            if self.max_usd is None:
+                raise ValueError(
+                    "device='auto' needs max_usd, the most one job may cost in US "
+                    "dollars, for example RouterConfig(device='auto', shots=1000, "
+                    "max_usd=5)"
+                )
+            if self.shots < 1:
+                raise ValueError(
+                    "device='auto' picks a quantum computer, which needs shots >= 1"
+                )
         if not _is_number(self.poll_timeout_seconds) or self.poll_timeout_seconds <= 0:
             raise ValueError(
                 f"poll_timeout_seconds must be a number > 0, "
@@ -104,8 +134,15 @@ class RouterConfig(SecretFieldsMixin):
 
     @property
     def vendor(self) -> str:
-        """The vendor part of `device`, e.g. `"braket"`."""
+        """The vendor part of `device`, e.g. `"braket"`; `"auto"` before a pick."""
         return self.device.split("/", 1)[0]
+
+    @property
+    def max_usd_micro(self) -> int | None:
+        """`max_usd` in the router's integer micro-USD, rounded down."""
+        if self.max_usd is None:
+            return None
+        return int(Decimal(str(self.max_usd)) * 1_000_000)
 
     @property
     def is_qpu(self) -> bool:
@@ -133,7 +170,7 @@ def _check_device(device: object) -> None:
         or re.fullmatch(_DEVICE_PATTERN, device) is None
     ):
         raise ValueError(
-            f"device must be '<vendor>/<device>' in ASCII lower case (letters, "
+            f"device must be 'auto' or '<vendor>/<device>' in ASCII lower case (letters, "
             f"digits, '_' and '-' after the '/'), at most {_DEVICE_MAX_LENGTH} "
             f"characters, for example 'braket/sv1'; got {device!r}"
         )

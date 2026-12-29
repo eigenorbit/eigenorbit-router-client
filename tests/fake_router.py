@@ -444,6 +444,9 @@ class FakeRouter:
     # The sentence the router sends in EO-Terms-Notice on a successful submit or
     # estimate while the account is in the grace period of new terms; None: no header.
     terms_notice: str | None = None
+    # The RecommendOut every POST /v1/jobs/recommend answers; None: a router without
+    # the route (404).
+    recommendation: dict[str, Any] | None = None
 
     def handle(self, request: httpx.Request) -> httpx.Response:
         response = self._handle_counted(request)
@@ -569,6 +572,8 @@ class FakeRouter:
         rejected = self._check_protocol(request) or self._check_key(request)
         if rejected is not None:
             return rejected
+        if path == "/v1/jobs/recommend" and self.recommendation is not None:
+            return _ok(200, self.recommendation)
         if path == "/v1/jobs/estimate":
             return self._only(request, "POST") or self._estimate(request)
         if path == "/v1/jobs":
