@@ -83,7 +83,7 @@ class RouterPhotonicCompiled:
 
     def build_request(self, weights: Any, inputs: Any) -> dict[str, Any]:
         """The `POST /v1/jobs` body for one run (one row per row of 2-D `inputs`)."""
-        return {
+        body = {
             "device": self._config.device,
             "method": "photonic_sample",
             "shots": self._config.shots,
@@ -92,6 +92,9 @@ class RouterPhotonicCompiled:
             "weights": np.asarray(weights, dtype=np.float64).tolist(),
             "inputs": np.asarray(inputs, dtype=np.float64).tolist(),
         }
+        if self._config.max_usd_micro is not None:
+            body["max_usd_micro"] = self._config.max_usd_micro
+        return body
 
     def _checked_weights(self, weights: Any) -> np.ndarray:
         array = np.asarray(weights, dtype=np.float64)
