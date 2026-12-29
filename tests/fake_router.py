@@ -634,7 +634,7 @@ class FakeRouter:
             return None, _validation_error(["body"], "Input should be an object")
         known = REQUEST_FIELDS | (
             {IBM_OPTIONS_FIELD} if self.ibm_options_supported else set()
-        )
+        ) | {"max_usd_micro"}
         unknown = sorted(set(body) - known)
         if unknown:
             return None, _extra_forbidden(["body", _loc_part(unknown[0])])
@@ -859,6 +859,8 @@ class FakeRouter:
             would_reject = self.ibm_refusal
         if would_reject is None and not self.quandela_access and quandela:
             would_reject = "device_access_restricted"
+        if would_reject is None and self._over_limit(body):
+            would_reject = "price_limit_exceeded"
         if (
             would_reject is None
             and self.concurrency_limit is not None
@@ -894,6 +896,12 @@ class FakeRouter:
             out["fee_usd_micro"] = self.estimate_usd_micro - vendor
         return _ok(200, out)
 
+    def _over_limit(self, body: dict) -> bool:
+        """Whether the job costs more than its own `max_usd_micro`; a free one never does."""
+        free = _is_ibm(body["device"]) or _is_quandela(body["device"])
+        limit = body.get("max_usd_micro")
+        return limit is not None and not free and self.estimate_usd_micro > limit
+
     def _submit(self, request: httpx.Request) -> httpx.Response:
         key = request.headers.get("Idempotency-Key")
         if key is None:
@@ -922,6 +930,12 @@ class FakeRouter:
         refusal = self._ibm_refusal(body["device"]) or self._quandela_refusal(body["device"])
         if refusal is not None:
             return refusal
+        if self._over_limit(body):
+            details = {
+                "estimate_usd_micro": self.estimate_usd_micro,
+                "max_usd_micro": body["max_usd_micro"],
+            }
+            return _error(402, "price_limit_exceeded", "Over its price limit", details)
         if self.concurrency_limit is not None:
             in_flight = self._in_flight_jobs()
             if in_flight >= self.concurrency_limit:

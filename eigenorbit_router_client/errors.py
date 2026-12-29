@@ -12,7 +12,6 @@ CLIENT_ERROR_CODES = frozenset(
     {
         "invalid_response",
         "no_device",
-        "over_max_usd",
         "poll_timeout",
         "router_unreachable",
     }

@@ -59,6 +59,7 @@ _BATCH_REFUSALS = frozenset(
         "method_not_supported",
         "shots_invalid",
         "negative_balance",
+        "price_limit_exceeded",
         # IBM admission refusals: every row would get the same 403.
         "ibm_account_not_connected",
         "ibm_connection_invalid",
@@ -259,7 +260,7 @@ class RouterCompiled(CompiledCircuit):
 
     Raises:
         RouterError: The compile-time estimate was refused (for example 401, 426 or 422);
-            `no_device` when `device="auto"` finds none; `over_max_usd` when a job on
+            `no_device` when `device="auto"` finds none; `price_limit_exceeded` when a job on
             the device costs more than `max_usd`.
     """
 
@@ -316,7 +317,6 @@ class RouterCompiled(CompiledCircuit):
             "run", np.zeros(self.n_weights), np.zeros(self.n_inputs)
         )
         del body["device"]
-        body["max_usd_micro"] = self._config.max_usd_micro
         try:
             answer = self._http.recommend(body)
         except RouterError as error:
@@ -335,7 +335,7 @@ class RouterCompiled(CompiledCircuit):
         price = self._estimate["estimate_usd_micro"]
         if limit is not None and price > limit:
             raise RouterError(
-                "over_max_usd",
+                "price_limit_exceeded",
                 f"a job on {self._config.device} costs {_usd_short(price)}, more than "
                 f"max_usd={self._config.max_usd}",
                 {"estimate_usd_micro": price, "max_usd_micro": limit},
@@ -473,6 +473,9 @@ class RouterCompiled(CompiledCircuit):
         options = ibm_options(self._config)
         if options is not None:
             body["ibm_options"] = options
+        # On every request, so the router checks the price each job is admitted with.
+        if self._config.max_usd_micro is not None:
+            body["max_usd_micro"] = self._config.max_usd_micro
         return body
 
     def run(self, weights, inputs) -> np.ndarray:

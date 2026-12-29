@@ -112,8 +112,9 @@ Use it to compare devices, not as a promise. When no device fits, building the
 circuit raises `RouterError` with the code `no_device` and the same table.
 How the router chooses: https://router.eigenorbit.com/docs/auto
 
-`max_usd` also works with a named device: a circuit whose job would cost more
-raises `over_max_usd`.
+`max_usd` also works with a named quantum computer: a circuit whose job would
+cost more raises `price_limit_exceeded`. Every job carries the limit, and the
+router checks it again when the job arrives.
 
 ## Cost
 

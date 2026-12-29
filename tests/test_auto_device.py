@@ -4,10 +4,12 @@ The pick happens once, when the circuit is built, and never without a price limi
 """
 
 import copy
+import decimal
 import json
 import pickle
 import warnings
 
+import httpx
 import numpy as np
 import pytest
 from eigenkit import Circuit, CostWarning
@@ -42,7 +44,7 @@ COMPARED = {
     "devices": [
         entry(FORTE, "IonQ Forte", 90_000, 0.971),
         entry("ibm/ibm_fez", "IBM Fez", 0, 0.94),
-        entry("braket/iqm_garnet", "IQM Garnet", 9_000_000, None, "over_budget"),
+        entry("braket/iqm_garnet", "IQM Garnet", 9_000_000, None, "price_limit_exceeded"),
     ],
 }
 
@@ -104,14 +106,14 @@ def test_the_comparison_prints_as_a_table(fake_router):
 def test_no_device_is_an_error_that_says_why(fake_router):
     fake_router.recommendation = {
         "recommended": None,
-        "devices": [entry(FORTE, "IonQ Forte", 90_000_000, None, "over_budget")],
+        "devices": [entry(FORTE, "IonQ Forte", 90_000_000, None, "price_limit_exceeded")],
     }
     with pytest.raises(
         RouterError, match="IonQ Forte +\\$90.00 +- +over max_usd"
     ) as caught:
         build()
     assert caught.value.code == "no_device"
-    assert caught.value.details["devices"][0]["skip_reason"] == "over_budget"
+    assert caught.value.details["devices"][0]["skip_reason"] == "price_limit_exceeded"
 
 
 def test_the_warning_tells_when_the_result_would_be_noise_or_late(fake_router):
@@ -128,11 +130,13 @@ def test_a_router_without_the_route_says_so(fake_router):
 
 
 def test_an_unreachable_router_cannot_pick(fake_router, monkeypatch):
-    monkeypatch.setattr(fake_router, "handle", None)
-    config_without_key = config(api_key=None)
+    def refuse(request):
+        raise httpx.ConnectError("refused", request=request)
+
+    monkeypatch.setattr(fake_router, "transport", httpx.MockTransport(refuse))
     with pytest.raises(RouterError) as caught:
-        Circuit(SPEC, all_z(2), provider=config_without_key)
-    assert caught.value.code == "unauthenticated"
+        build()
+    assert caught.value.code == "router_unreachable"
 
 
 def test_a_copy_keeps_the_picked_device(fake_router):
@@ -161,16 +165,49 @@ def test_auto_refuses_a_config_it_cannot_honour(change, message):
 
 
 def test_max_usd_also_limits_a_named_device(fake_router):
-    build(device="braket/sv1", max_usd=0.09)
-    with pytest.raises(
-        RouterError, match=r"costs \$0.09, more than max_usd=0.0899"
-    ) as caught:
-        build(device="braket/sv1", max_usd=0.0899)
-    assert caught.value.code == "over_max_usd"
+    build(device=FORTE, max_usd=0.09)
+    with pytest.raises(RouterError, match=r"costs \$0.09, more than max_usd=0.0899") as caught:
+        build(device=FORTE, max_usd=0.0899)
+    assert caught.value.code == "price_limit_exceeded"
+
+
+def test_every_job_carries_the_limit_and_a_new_price_is_refused(fake_router):
+    """The price rises after the circuit is built: no job may run above the limit."""
+    circuit, _ = build(device=FORTE, max_usd=0.09)
+    circuit(NOTHING, NOTHING)
+    assert [job["max_usd_micro"] for job in bodies(fake_router, "/v1/jobs")] == [90_000]
+
+    fake_router.estimate_usd_micro = 180_000
+    with pytest.raises(RouterError) as one:
+        circuit(NOTHING, NOTHING)
+    with pytest.raises(RouterError) as batch:
+        circuit(NOTHING, np.zeros((2, 0)))
+    assert one.value.code == batch.value.code == "price_limit_exceeded"
+    assert len(fake_router.jobs) == 1
+
+
+def test_without_a_limit_the_request_is_unchanged(fake_router):
+    circuit, _ = build(device=FORTE, max_usd=None)
+    circuit(NOTHING, NOTHING)
+    assert all("max_usd_micro" not in job for job in bodies(fake_router, "/v1/jobs"))
 
 
 def test_a_limit_that_cannot_be_checked_is_not_ignored(fake_router):
     """Without a limit a failed estimate still compiles; with one it must not."""
     with pytest.raises(RouterError) as caught:
-        Circuit(SPEC, all_z(2), provider=config(device="braket/sv1", api_key=None))
+        Circuit(SPEC, all_z(2), provider=config(device=FORTE, api_key=None))
     assert caught.value.code == "unauthenticated"
+
+
+@pytest.mark.parametrize("device", ["braket/sv1", "braket/dm1"])
+def test_a_simulator_cannot_take_a_limit(device):
+    with pytest.raises(ValueError, match="billed for the time it ran"):
+        config(device=device)
+
+
+def test_the_limit_is_never_rounded_up():
+    with decimal.localcontext(prec=3):
+        assert config(max_usd=0.08999999).max_usd_micro == 89_999
+        assert config(max_usd=1234.567891).max_usd_micro == 1_234_567_891
+    assert config(max_usd=0.09).max_usd_micro == 90_000
+    assert config(max_usd=1e-7).max_usd_micro == 0

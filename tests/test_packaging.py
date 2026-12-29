@@ -75,7 +75,6 @@ def test_client_error_codes_is_a_package_export():
     assert CLIENT_ERROR_CODES == {
         "invalid_response",
         "no_device",
-        "over_max_usd",
         "poll_timeout",
         "router_unreachable",
     }

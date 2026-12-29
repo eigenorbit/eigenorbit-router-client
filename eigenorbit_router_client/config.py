@@ -7,7 +7,7 @@ import os
 import re
 from collections.abc import Mapping
 from dataclasses import KW_ONLY, dataclass, field
-from decimal import Decimal
+from fractions import Fraction
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
@@ -50,8 +50,10 @@ class RouterConfig(SecretFieldsMixin):
             within `max_usd`. `RouterCompiled.recommendation` shows the comparison.
         shots: 0 asks a simulator for exact results; a positive int samples.
         max_usd: The most one job may cost, in US dollars; None sets no limit.
-            Required for `device="auto"`. Checked when the circuit is built, for
-            one job: each row of a 2-D batch is a job of its own.
+            Required for `device="auto"`. Checked when the circuit is built and
+            again by the router on every submit, for one job: each row of a 2-D
+            batch is a job of its own. Not for the simulators, which are billed
+            for the time they ran.
         api_key: EigenOrbit API key; None reads `EIGENORBIT_ROUTER_API_KEY`.
             Never saved, pickled or shown in `repr`.
         base_url: Router URL; None reads `EIGENORBIT_ROUTER_URL`, then the default.
@@ -90,6 +92,11 @@ class RouterConfig(SecretFieldsMixin):
         ):
             raise ValueError(
                 f"max_usd must be a number of dollars >= 0 or None, got {self.max_usd!r}"
+            )
+        if self.max_usd is not None and self.device in _SIMULATORS:
+            raise ValueError(
+                f"max_usd cannot be kept on {self.device}: a simulator is billed for the "
+                f"time it ran. Leave max_usd out, or name a quantum computer"
             )
         if self.device == AUTO:
             if self.max_usd is None:
@@ -142,7 +149,8 @@ class RouterConfig(SecretFieldsMixin):
         """`max_usd` in the router's integer micro-USD, rounded down."""
         if self.max_usd is None:
             return None
-        return int(Decimal(str(self.max_usd)) * 1_000_000)
+        # The decimal the user wrote, exactly: never rounded up past it.
+        return math.floor(Fraction(str(self.max_usd)) * 1_000_000)
 
     @property
     def is_qpu(self) -> bool:

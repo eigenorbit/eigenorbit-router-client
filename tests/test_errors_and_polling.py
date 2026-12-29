@@ -236,7 +236,6 @@ def test_client_error_codes_cover_the_client_side_failures():
     assert CLIENT_ERROR_CODES == {
         "invalid_response",
         "no_device",
-        "over_max_usd",
         "poll_timeout",
         "router_unreachable",
     }

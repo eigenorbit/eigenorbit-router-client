@@ -12,7 +12,9 @@ from .errors import RouterError
 LOW_SUCCESS = 0.5
 
 _REASONS = {
-    "over_budget": "over max_usd",
+    "price_limit_exceeded": "over max_usd",
+    "observables_not_supported": "one measurement basis per job",
+    "insufficient_balance": "not enough balance",
     "no_calibration": "no published error rates",
     "circuit_does_not_fit": "circuit does not fit",
     "circuit_invalid": "cannot run this circuit",
