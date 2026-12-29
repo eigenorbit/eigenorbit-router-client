@@ -2,6 +2,15 @@
 
 <!-- version list -->
 
+## v0.5.0 (2026-12-29)
+
+### Features
+
+- Let the router pick the device with device="auto", and limit a job's price with max_usd
+  ([#12](https://github.com/eigenorbit/eigenorbit-router-client/pull/12),
+  [`6689440`](https://github.com/eigenorbit/eigenorbit-router-client/commit/6689440f6e79417ab640cf007b36458a8e688db2))
+
+
 ## v0.4.1 (2026-12-14)
 
 ### Bug Fixes
