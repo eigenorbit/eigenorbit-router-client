@@ -26,7 +26,7 @@
       "type": "object"
     },
     "AccountJobOut": {
-      "description": "A job as the router web app sees it: every `JobOut` field plus its key.\n\nLike `JobOut`, it never carries the vendor's task id or the router's internal\njob state.",
+      "description": "A job as the router web app sees it: every `JobOut` field plus its key.\n\nLike `JobOut`, it never carries the vendor's task id or the router's internal\njob state. `payer_team_id` is the team that paid for it, null for the user's own\nbalance (since 2026-12-18).",
       "properties": {
         "actual_cost_usd_micro": {
           "anyOf": [
@@ -146,6 +146,19 @@
         "method": {
           "$ref": "#/$defs/Method"
         },
+        "payer_team_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Payer Team Id"
+        },
         "price_version": {
           "description": "The price version the job was admitted with, for example `braket/sv1@1`.",
           "title": "Price Version",
@@ -263,6 +276,7 @@
         "vendor_failed",
         "vendor_unavailable",
         "key_budget_exceeded",
+        "price_limit_exceeded",
         "key_revoked",
         "key_name_taken",
         "terms_not_accepted",
@@ -283,6 +297,9 @@
         "request_too_large",
         "rate_limited",
         "device_access_restricted",
+        "team_limit_exceeded",
+        "team_member_paused",
+        "team_access_ended",
         "ibm_credentials_rejected",
         "ibm_quota_exhausted",
         "ibm_target_mismatch",

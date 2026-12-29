@@ -1,0 +1,120 @@
+{
+  "$defs": {
+    "RecommendedDeviceOut": {
+      "description": "One QPU as a candidate for the job.",
+      "properties": {
+        "available_now": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Whether the device is inside its availability windows, as in `DeviceOut`. A job sent outside them waits in the vendor's queue.",
+          "title": "Available Now"
+        },
+        "calibrated_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When the vendor published the calibration behind `expected_success`.",
+          "title": "Calibrated At"
+        },
+        "device": {
+          "description": "The device ID.",
+          "title": "Device",
+          "type": "string"
+        },
+        "estimate_usd_micro": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The amount a submit would hold, as in `EstimateOut`. Null when the device cannot run the job.",
+          "title": "Estimate Usd Micro"
+        },
+        "expected_success": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The estimated chance, 0 to 1, that one shot finishes without an error, from the vendor's published error rates. Use it to compare devices. It leaves out crosstalk and the decay of idle qubits, and vendors measure their rates in different ways, so it is not a promise. Null for a device that was not compared.",
+          "title": "Expected Success"
+        },
+        "name": {
+          "description": "The device's display name.",
+          "title": "Name",
+          "type": "string"
+        },
+        "skip_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null for a device that can run the job. Otherwise why it was left out: `no_calibration` (the vendor published no usable error rates), `circuit_does_not_fit` (its working qubits do not connect enough of the circuit), `observables_not_supported` (the device reads one measurement basis per job and these observables need more), or the error code a submit would be refused with, such as `price_limit_exceeded`.",
+          "title": "Skip Reason"
+        }
+      },
+      "required": [
+        "device",
+        "name",
+        "estimate_usd_micro",
+        "expected_success",
+        "calibrated_at",
+        "available_now",
+        "skip_reason"
+      ],
+      "title": "RecommendedDeviceOut",
+      "type": "object"
+    }
+  },
+  "description": "The QPU to run a job on, and every QPU it was compared with.",
+  "properties": {
+    "devices": {
+      "description": "The recommended device first, then the other devices that can run the job, the best first, then those left out, by ID.",
+      "items": {
+        "$ref": "#/$defs/RecommendedDeviceOut"
+      },
+      "title": "Devices",
+      "type": "array"
+    },
+    "recommended": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The device ID to submit the job to, or null when no device can run it within `max_usd_micro`.",
+      "title": "Recommended"
+    }
+  },
+  "required": [
+    "recommended",
+    "devices"
+  ],
+  "title": "RecommendOut",
+  "type": "object"
+}

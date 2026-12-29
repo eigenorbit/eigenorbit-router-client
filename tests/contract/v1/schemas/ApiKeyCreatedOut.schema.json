@@ -53,6 +53,19 @@
       "title": "Name",
       "type": "string"
     },
+    "payer_team_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Payer Team Id"
+    },
     "prefix": {
       "title": "Prefix",
       "type": "string"

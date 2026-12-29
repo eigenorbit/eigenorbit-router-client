@@ -88,6 +88,34 @@ A device ID is `<vendor>/<device>`, for example `braket/sv1`, `braket/dm1`,
 https://router.eigenorbit.com/devices (no sign-in needed) lists every device
 with its status, availability windows, shot ranges and price.
 
+## Let the router pick the device
+
+With `device="auto"` the router compares every quantum computer it reaches for
+your circuit, and picks the one most likely to succeed within your price limit:
+
+```python
+provider = RouterConfig(device="auto", shots=1000, max_usd=5)
+circuit = Circuit(spec, all_z(2), provider=provider)  # picks; runs nothing
+print(circuit.compiled.recommendation)
+```
+
+```
+device                   per job  expected success
+IQM Emerald                $2.28             94.5%  <- picked
+IQM Garnet                 $2.10             89.8%
+IonQ Forte Enterprise-1   $96.36                 -  over max_usd
+```
+
+`max_usd` is required and limits one job. Expected success is the estimated
+chance that one shot has no error, from the error rates the vendors publish.
+Use it to compare devices, not as a promise. When no device fits, building the
+circuit raises `RouterError` with the code `no_device` and the same table.
+How the router chooses: https://router.eigenorbit.com/docs/auto
+
+`max_usd` also works with a named quantum computer: a circuit whose job would
+cost more raises `price_limit_exceeded`. Every job carries the limit, and the
+router checks it again when the job arrives.
+
 ## Cost
 
 Building a circuit asks the router for an estimate and shows one

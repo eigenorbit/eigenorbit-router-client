@@ -1,0 +1,41 @@
+{
+  "recommended": "braket/iqm_garnet",
+  "devices": [
+    {
+      "device": "braket/iqm_garnet",
+      "name": "IQM Garnet",
+      "estimate_usd_micro": 2100000,
+      "expected_success": 0.9713,
+      "calibrated_at": "2026-12-29T05:12:40Z",
+      "available_now": true,
+      "skip_reason": null
+    },
+    {
+      "device": "braket/iqm_emerald",
+      "name": "IQM Emerald",
+      "estimate_usd_micro": 2280000,
+      "expected_success": 0.9786,
+      "calibrated_at": "2026-12-29T04:31:02Z",
+      "available_now": true,
+      "skip_reason": null
+    },
+    {
+      "device": "braket/ionq_forte_enterprise_1",
+      "name": "IonQ Forte Enterprise-1",
+      "estimate_usd_micro": 96360000,
+      "expected_success": null,
+      "calibrated_at": null,
+      "available_now": true,
+      "skip_reason": "price_limit_exceeded"
+    },
+    {
+      "device": "ibm/ibm_fez",
+      "name": "IBM Fez",
+      "estimate_usd_micro": 0,
+      "expected_success": null,
+      "calibrated_at": null,
+      "available_now": null,
+      "skip_reason": "ibm_account_not_connected"
+    }
+  ]
+}

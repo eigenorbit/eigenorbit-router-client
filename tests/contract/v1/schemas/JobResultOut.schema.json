@@ -342,6 +342,7 @@
         "num_randomizations": {
           "anyOf": [
             {
+              "maximum": 9007199254740991,
               "minimum": 1,
               "type": "integer"
             },
@@ -355,6 +356,7 @@
         "shots_per_randomization": {
           "anyOf": [
             {
+              "maximum": 9007199254740991,
               "minimum": 1,
               "type": "integer"
             },

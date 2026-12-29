@@ -1,7 +1,7 @@
 {
   "$defs": {
     "ApiKeyOut": {
-      "description": "An API key as listed. The secret and its hash are never returned.\n\nThe account fields are additive and optional: `revoked_at` is\nnull for an active key; `budget_usd_micro` is the lifetime budget (null = no\nlimit); `spent_usd_micro` the settled spend since creation; `held_usd_micro`\nthe estimates of the key's jobs in flight; `last_used_at` the last use,\nprecise to a minute.",
+      "description": "An API key as listed. The secret and its hash are never returned.\n\nThe account fields are additive and optional: `revoked_at` is\nnull for an active key; `budget_usd_micro` is the lifetime budget (null = no\nlimit); `spent_usd_micro` the settled spend since creation; `held_usd_micro`\nthe estimates of the key's jobs in flight; `last_used_at` the last use,\nprecise to a minute; `payer_team_id` the team that pays for the key's jobs,\nnull for the user's own balance (since 2026-12-18).",
       "properties": {
         "budget_usd_micro": {
           "anyOf": [
@@ -50,6 +50,19 @@
         "name": {
           "title": "Name",
           "type": "string"
+        },
+        "payer_team_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Payer Team Id"
         },
         "prefix": {
           "title": "Prefix",

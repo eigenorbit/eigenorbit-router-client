@@ -1,3 +1,4 @@
+import dataclasses
 import json
 import logging
 import pickle
@@ -694,3 +695,9 @@ def test_the_reservoir_runs_as_one_router_job(fake_router):
     np.testing.assert_allclose(features.sum(axis=-1), 1.0)
     assert len(posts(fake_router)) == 1
     assert len(json.loads(posts(fake_router)[0].content)["inputs"]) == 10
+
+
+def test_a_price_limit_travels_with_a_photonic_job():
+    assert "max_usd_micro" not in compiled().build_request(WEIGHTS, ONE)
+    limited = RouterPhotonicBackend(dataclasses.replace(config(), max_usd=0)).compile(SPEC)
+    assert limited.build_request(WEIGHTS, ONE)["max_usd_micro"] == 0

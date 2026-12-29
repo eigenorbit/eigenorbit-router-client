@@ -8,7 +8,14 @@ import httpx
 
 
 # Codes the client raises itself, never received from the router.
-CLIENT_ERROR_CODES = frozenset({"invalid_response", "poll_timeout", "router_unreachable"})
+CLIENT_ERROR_CODES = frozenset(
+    {
+        "invalid_response",
+        "no_device",
+        "poll_timeout",
+        "router_unreachable",
+    }
+)
 
 SUPPORT_EMAIL = "support@eigenorbit.com"
 # How long the router keeps a job's result and request (contract section 8).
